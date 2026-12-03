@@ -1,8 +1,8 @@
-name: Build Android APK
+name: Build APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
@@ -10,8 +10,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          for f in *.zip; do unzip -o "$f"; done
+          if [ ! -f gradle.properties ]; then echo "android.useAndroidX=true" > gradle.properties; fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -26,22 +31,15 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          if [ -z "$(find . -maxdepth 3 -name 'settings.gradle.kts')" ] && [ -f "AIVideoMontage-GitHub.zip" ]; then
-            unzip -o AIVideoMontage-GitHub.zip -d extracted_app
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
           fi
-          SETTINGS_FILE=$(find . -maxdepth 4 -name 'settings.gradle.kts' | head -n 1)
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: settings.gradle.kts not found!"
-            ls -la
-            exit 1
-          fi
-          PROJ_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Building project in: $PROJ_DIR"
-          cd "$PROJ_DIR"
-          gradle assembleDebug --no-daemon
 
-      - name: Upload Debug APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AIVideoMontage-debug-apk
-          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+          name: App-APK
+          path: "**/build/outputs/apk/debug/*.apk"
