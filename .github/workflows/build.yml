@@ -25,10 +25,23 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          if [ -z "$(find . -maxdepth 3 -name 'settings.gradle.kts')" ] && [ -f "AIVideoMontage-GitHub.zip" ]; then
+            unzip -o AIVideoMontage-GitHub.zip -d extracted_app
+          fi
+          SETTINGS_FILE=$(find . -maxdepth 4 -name 'settings.gradle.kts' | head -n 1)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle.kts not found!"
+            ls -la
+            exit 1
+          fi
+          PROJ_DIR=$(dirname "$SETTINGS_FILE")
+          echo "Building project in: $PROJ_DIR"
+          cd "$PROJ_DIR"
+          gradle assembleDebug --no-daemon
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: AIVideoMontage-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
