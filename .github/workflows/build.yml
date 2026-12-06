@@ -63,6 +63,28 @@ jobs:
             gradle --no-daemon assembleDebug
           fi
 
+      - name: Capture real app screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            mkdir -p screenshots
+            APK="$(find . -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)"
+            adb install "$APK"
+            adb shell am start -n com.aivideo.montage/.MainActivity
+            sleep 12
+            adb exec-out screencap -p > screenshots/home.png
+
+      - name: Upload real app screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: MonAi-real-screenshot
+          path: screenshots/home.png
+          if-no-files-found: error
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
