@@ -25,9 +25,6 @@ jobs:
               unzip -o "$archive" -d extracted
             done
           fi
-          if [[ ! -f gradle.properties ]]; then
-            printf 'android.useAndroidX=true\n' > gradle.properties
-          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -51,11 +48,11 @@ jobs:
             chmod +x ./gradlew
             ./gradlew --no-daemon assembleDebug
           else
-            SETTINGS="$(find . -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -not -path './.git/*' -print -quit)"
+            SETTINGS="$(find . -type f -name 'settings.gradle*' -not -path './.git/*' -print -quit)"
             if [[ -n "$SETTINGS" ]]; then
               PROJECT_DIR="$(dirname "$SETTINGS")"
             else
-              BUILD_FILE="$(find . -type f \\( -name build.gradle -o -name build.gradle.kts \\) -not -path './.git/*' -print -quit)"
+              BUILD_FILE="$(find . -type f -name 'build.gradle*' -not -path './.git/*' -print -quit)"
               if [[ -z "$BUILD_FILE" ]]; then
                 echo "No Gradle Android project found after extracting ZIP archives."
                 exit 1
