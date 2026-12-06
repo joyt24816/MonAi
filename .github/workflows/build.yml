@@ -73,6 +73,8 @@ jobs:
 
       - name: Capture real app screenshot
         continue-on-error: true
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
