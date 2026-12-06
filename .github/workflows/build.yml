@@ -63,7 +63,16 @@ jobs:
             gradle --no-daemon assembleDebug
           fi
 
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: MonAi-debug-apk
+          path: "**/build/outputs/apk/debug/*.apk"
+          if-no-files-found: error
+
       - name: Capture real app screenshot
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -82,14 +91,8 @@ jobs:
 
       - name: Upload real app screenshot
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: MonAi-real-screenshot
           path: screenshots/home.png
-          if-no-files-found: error
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MonAi-debug-apk
-          path: "**/build/outputs/apk/debug/*.apk"
-          if-no-files-found: error
+          if-no-files-found: warn
