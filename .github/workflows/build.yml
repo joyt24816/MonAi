@@ -2,44 +2,73 @@ name: Build APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Extract uploaded project archives
+        shell: bash
         run: |
-          for f in *.zip; do unzip -o "$f"; done
-          if [ ! -f gradle.properties ]; then echo "android.useAndroidX=true" > gradle.properties; fi
+          shopt -s nullglob
+          archives=( *.zip )
+          if (( ${#archives[@]} )); then
+            for archive in "${archives[@]}"; do
+              unzip -o "$archive" -d extracted
+            done
+          fi
+          if [[ ! -f gradle.properties ]]; then
+            printf 'android.useAndroidX=true\n' > gradle.properties
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          java-version: "17"
+          distribution: temurin
 
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: "8.7"
 
-      - name: Build Debug APK
+      - name: Build debug APK
+        shell: bash
         run: |
-          if [ -f ./gradlew ]; then
+          set -euo pipefail
+          WRAPPER="$(find . -type f -name gradlew -not -path './.git/*' -print -quit)"
+          if [[ -n "$WRAPPER" ]]; then
+            PROJECT_DIR="$(dirname "$WRAPPER")"
+            cd "$PROJECT_DIR"
             chmod +x ./gradlew
-            ./gradlew assembleDebug
+            ./gradlew --no-daemon assembleDebug
           else
-            gradle assembleDebug
+            SETTINGS="$(find . -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -not -path './.git/*' -print -quit)"
+            if [[ -n "$SETTINGS" ]]; then
+              PROJECT_DIR="$(dirname "$SETTINGS")"
+            else
+              BUILD_FILE="$(find . -type f \\( -name build.gradle -o -name build.gradle.kts \\) -not -path './.git/*' -print -quit)"
+              if [[ -z "$BUILD_FILE" ]]; then
+                echo "No Gradle Android project found after extracting ZIP archives."
+                exit 1
+              fi
+              PROJECT_DIR="$(dirname "$BUILD_FILE")"
+            fi
+            cd "$PROJECT_DIR"
+            gradle --no-daemon assembleDebug
           fi
 
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: App-APK
+          name: MonAi-debug-apk
           path: "**/build/outputs/apk/debug/*.apk"
+          if-no-files-found: error
